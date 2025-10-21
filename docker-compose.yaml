@@ -1,0 +1,81 @@
+services:
+  ticket-app:
+    image: tiredofit/freescout:latest
+    container_name: ticket-app
+    ports:
+      - "80:80"
+    links: 
+      - ticket-db
+    volumes:
+      - ./data:/data
+      - ./Modules:/assets/modules
+      - ./logs:/www/logs
+      - ./nginx.config:/etc/nginx/sites.available/freescout.conf
+    environment:
+      - SITE_URL=https://support.dsi.ic.ac.uk
+      - ADMIN_EMAIL=admin@email.com
+      - ADMIN_PASS_FILE=/run/secrets/admin_user_pass
+
+      - DB_HOST=ticket-db
+      - DB_NAME=ticket
+      - DB_USER=ticket
+      - DB_PASS_FILE=/run/secrets/db_user_pass
+
+      - DISPLAY_ERRORS=FALSE
+      - APP_DEBUG=FALSE
+      - TIMEZONE=Europe/London
+      - CONTAINER_NAME=ticket-app
+    restart: always
+    depends_on:
+      - ticket-db
+    secrets:
+      - admin_user_pass
+      - db_user_pass
+
+  # The Database Service
+  ticket-db:
+    image: mariadb
+    container_name: ticket-db
+    restart: always
+    environment:
+      - MYSQL_ROOT_PASSWORD_FILE=/run/secrets/db_root_pass
+      - MYSQL_DATABASE=ticket
+      - MYSQL_USER=ticket
+      - MYSQL_PASSWORD_FILE=/run/secrets/db_user_pass
+      - CONTAINER_NAME=ticket-db
+    volumes:
+      - ./db:/var/lib/mysql
+    secrets: 
+      - db_root_pass
+      - db_user_pass
+
+  ticket-db-backup:
+    container_name: ticket-db-backup
+    image: tiredofit/db-backup
+    links:
+     - ticket-db
+    volumes:
+      - ./dbbackup:/backup
+    environment:
+      - CONTAINER_NAME=ticket-db-backup
+      - DB_HOST=ticket-db
+      - DB_TYPE=mariadb
+      - DB_NAME=ticket
+      - DB_USER=ticket
+      - DB_PASS_FILE=/run/secrets/db_user_pass
+      - DB01_BACKUP_INTERVAL=1440
+      - DB01_BACKUP_BEGIN=0000
+      - DB_CLEANUP_TIME=8640
+      - COMPRESSION=BZ
+      - MD5=TRUE
+    restart: always
+    secrets:
+      - db_user_pass
+
+secrets:
+  admin_user_pass:
+    file: ../secrets/admin_user_pass.txt
+  db_user_pass:
+    file: ../secrets/db_user_pass.txt
+  db_root_pass:
+    file: ../secrets/db_root_pass.txt

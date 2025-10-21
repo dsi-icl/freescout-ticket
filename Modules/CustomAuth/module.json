@@ -1,0 +1,11 @@
+{
+  "name": "CustomAuth",
+  "alias": "customauth",
+  "description": "Hybrid LDAP + local authentication provider",
+  "keywords": [],
+  "active": true,
+  "order": 0,
+  "providers": [
+    "Modules\\CustomAuth\\Providers\\CustomAuthServiceProvider"
+  ]
+}
